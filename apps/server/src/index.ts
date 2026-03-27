@@ -4,6 +4,7 @@ import {
   readMeterBasicSnapshot,
   readMeterInfoSnapshot,
   readMeterInstantSnapshot,
+  readMeterMainStatusSnapshot,
 } from "./meter/client.js";
 import { checkMeterPortAndDevice } from "./meter/port-check.js";
 
@@ -15,6 +16,15 @@ let lastMeterCheckJson = JSON.stringify({
 
 const server = createServer(async (req, res) => {
   const url = req.url ?? "/";
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
 
   if (url === "/health" && req.method === "GET") {
     res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
@@ -89,6 +99,23 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (url === "/meter/main-status" && req.method === "GET") {
+    try {
+      const snapshot = await readMeterMainStatusSnapshot();
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, snapshot }));
+    } catch (error) {
+      res.writeHead(503, { "content-type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+    return;
+  }
+
   res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
   res.end(
     JSON.stringify({
@@ -101,6 +128,7 @@ const server = createServer(async (req, res) => {
         "/meter/read/basic",
         "/meter/instant",
         "/meter/info",
+        "/meter/main-status",
       ],
     }),
   );

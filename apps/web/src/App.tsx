@@ -1,12 +1,13 @@
 import "./App.css";
+import { Sidebar } from "./features/navigation/sidebar/Sidebar";
+import { MeterOverviewPage } from "./features/meter-overview/ui/MeterOverviewPage";
 
 function App() {
   return (
-    <main className="app">
-      <h1>SS301 Protocol Driver</h1>
-      <p>Frontend starter template (React + TypeScript).</p>
-      <p>Meter communication UI will be added later.</p>
-    </main>
+    <div className="app-shell">
+      <Sidebar />
+      <MeterOverviewPage />
+    </div>
   );
 }
 
