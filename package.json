@@ -1,0 +1,29 @@
+{
+  "name": "ss301-protocol-driver",
+  "version": "1.0.0",
+  "description": "Starter monorepo (React + Node.js + TypeScript)",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/server && npm run build -w apps/web",
+    "start": "npm run start -w apps/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Serhio348/ss301-protocol-driver.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Serhio348/ss301-protocol-driver/issues"
+  },
+  "homepage": "https://github.com/Serhio348/ss301-protocol-driver#readme"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@ss301/server",
+  "version": "1.0.0",
+  "description": "Backend starter (TypeScript + Node.js)",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "check:meter": "tsx src/check-meter.ts",
+    "check:meter:read": "tsx src/check-meter-read.ts"
+  },
+  "keywords": [],
+  "devDependencies": {
+    "@types/node": "^24.12.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^17.3.1",
+    "serialport": "^13.0.0"
+  }
+}

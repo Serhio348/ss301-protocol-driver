@@ -1,0 +1,14 @@
+.app {
+  padding: 3rem 1.25rem;
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.app h1 {
+  margin: 0 0 0.75rem;
+}
+
+.app p {
+  margin: 0.5rem 0;
+}
