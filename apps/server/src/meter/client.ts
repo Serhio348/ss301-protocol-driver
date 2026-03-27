@@ -30,6 +30,57 @@ export type MeterBasicSnapshot = {
   };
 };
 
+export type MeterInstantSnapshot = {
+  activePowerW: {
+    total: number;
+    phaseA: number;
+    phaseB: number;
+    phaseC: number;
+  };
+  reactivePowerVar: {
+    total: number;
+    phaseA: number;
+    phaseB: number;
+    phaseC: number;
+  };
+  voltageV: {
+    phaseA: number;
+    phaseB: number;
+    phaseC: number;
+  };
+  currentA: {
+    phaseA: number;
+    phaseB: number;
+    phaseC: number;
+  };
+  powerFactor: {
+    phaseA: number;
+    phaseB: number;
+    phaseC: number;
+  };
+  frequencyHz: number;
+};
+
+export type MeterInfoSnapshot = {
+  deviceType: string;
+  serialNumber: string;
+  softwareVersion: string;
+  networkAddress: number;
+  portConfig: {
+    baudRate: number;
+    interfaceType: number;
+    dataBits: number;
+    parity: number;
+    stopBits: number;
+  };
+  constants: {
+    telemetryImpPerKwh: number;
+    energyWeightMilliWh: number;
+    ki: number;
+    ku: number;
+  };
+};
+
 function parseIntFromEnv(name: string, fallback: number): number {
   const raw = process.env[name];
   if (!raw) return fallback;
@@ -211,6 +262,40 @@ function decodeFloatLE(bytes: Uint8Array, offset: number): number {
   return view.getFloat32(0, true);
 }
 
+function decodeU16LE(bytes: Uint8Array, offset: number): number {
+  const view = new DataView(
+    bytes.buffer,
+    bytes.byteOffset + offset,
+    bytes.byteLength - offset,
+  );
+  return view.getUint16(0, true);
+}
+
+function decodeU32LE(bytes: Uint8Array, offset: number): number {
+  const view = new DataView(
+    bytes.buffer,
+    bytes.byteOffset + offset,
+    bytes.byteLength - offset,
+  );
+  return view.getUint32(0, true);
+}
+
+function decodeAscii(bytes: Uint8Array): string {
+  const text = Buffer.from(bytes).toString("ascii");
+  return text.replace(/\0+$/g, "").trim();
+}
+
+function decodeThreePhaseValues(data: Uint8Array, label: string) {
+  if (data.length < 12) {
+    throw new Error(`${label} response has invalid length`);
+  }
+  return {
+    phaseA: decodeFloatLE(data, 0),
+    phaseB: decodeFloatLE(data, 4),
+    phaseC: decodeFloatLE(data, 8),
+  };
+}
+
 async function sendRead(port: SerialPort, config: MeterCheckConfig, req: ReadRequest) {
   const frame = buildReadFrame(req);
   await flushPort(port);
@@ -270,6 +355,167 @@ export async function readMeterBasicSnapshot(): Promise<MeterBasicSnapshot> {
         eMinus: decodeFloatLE(energyResponse.data, 4),
         rPlus: decodeFloatLE(energyResponse.data, 8),
         rMinus: decodeFloatLE(energyResponse.data, 12),
+      },
+    };
+  } finally {
+    await closePort(port);
+  }
+}
+
+export async function readMeterInstantSnapshot(): Promise<MeterInstantSnapshot> {
+  const config = readConfig();
+  const port = await openPort(config);
+
+  try {
+    const activePowerResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x04,
+      parameterCode: 8,
+      detail: 0,
+    });
+    if (activePowerResponse.data.length < 16) {
+      throw new Error("Active power response has invalid length");
+    }
+
+    const reactivePowerResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x04,
+      parameterCode: 9,
+      detail: 0,
+    });
+    if (reactivePowerResponse.data.length < 16) {
+      throw new Error("Reactive power response has invalid length");
+    }
+
+    const voltageResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x04,
+      parameterCode: 10,
+      detail: 0,
+    });
+
+    const currentResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x04,
+      parameterCode: 11,
+      detail: 0,
+    });
+
+    const powerFactorResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x04,
+      parameterCode: 12,
+      detail: 0,
+    });
+
+    const frequencyResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x04,
+      parameterCode: 13,
+    });
+    if (frequencyResponse.data.length < 4) {
+      throw new Error("Frequency response has invalid length");
+    }
+
+    return {
+      activePowerW: {
+        total: decodeFloatLE(activePowerResponse.data, 0),
+        phaseA: decodeFloatLE(activePowerResponse.data, 4),
+        phaseB: decodeFloatLE(activePowerResponse.data, 8),
+        phaseC: decodeFloatLE(activePowerResponse.data, 12),
+      },
+      reactivePowerVar: {
+        total: decodeFloatLE(reactivePowerResponse.data, 0),
+        phaseA: decodeFloatLE(reactivePowerResponse.data, 4),
+        phaseB: decodeFloatLE(reactivePowerResponse.data, 8),
+        phaseC: decodeFloatLE(reactivePowerResponse.data, 12),
+      },
+      voltageV: decodeThreePhaseValues(voltageResponse.data, "Voltage"),
+      currentA: decodeThreePhaseValues(currentResponse.data, "Current"),
+      powerFactor: decodeThreePhaseValues(powerFactorResponse.data, "Power factor"),
+      frequencyHz: decodeFloatLE(frequencyResponse.data, 0),
+    };
+  } finally {
+    await closePort(port);
+  }
+}
+
+export async function readMeterInfoSnapshot(): Promise<MeterInfoSnapshot> {
+  const config = readConfig();
+  const port = await openPort(config);
+
+  try {
+    const deviceTypeResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x03,
+      parameterCode: 17,
+    });
+    const serialResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x03,
+      parameterCode: 18,
+    });
+    const versionResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x03,
+      parameterCode: 20,
+    });
+    const addressResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x03,
+      parameterCode: 21,
+    });
+    const portConfigResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x03,
+      parameterCode: 23,
+    });
+    const telemetryResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x03,
+      parameterCode: 24,
+    });
+    const kiResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x03,
+      parameterCode: 25,
+    });
+    const kuResponse = await sendRead(port, config, {
+      address: config.address,
+      functionCode: 0x03,
+      parameterCode: 26,
+    });
+
+    if (addressResponse.data.length < 1) {
+      throw new Error("Address response has invalid length");
+    }
+    if (portConfigResponse.data.length < 6) {
+      throw new Error("Port config response has invalid length");
+    }
+    if (telemetryResponse.data.length < 6) {
+      throw new Error("Telemetry config response has invalid length");
+    }
+    if (kiResponse.data.length < 4 || kuResponse.data.length < 4) {
+      throw new Error("KI/KU response has invalid length");
+    }
+
+    return {
+      deviceType: decodeAscii(deviceTypeResponse.data),
+      serialNumber: decodeAscii(serialResponse.data),
+      softwareVersion: decodeAscii(versionResponse.data),
+      networkAddress: addressResponse.data[0]!,
+      portConfig: {
+        baudRate: decodeU16LE(portConfigResponse.data, 0),
+        interfaceType: portConfigResponse.data[2]!,
+        dataBits: portConfigResponse.data[3]!,
+        parity: portConfigResponse.data[4]!,
+        stopBits: portConfigResponse.data[5]!,
+      },
+      constants: {
+        telemetryImpPerKwh: decodeU32LE(telemetryResponse.data, 0),
+        energyWeightMilliWh: decodeU16LE(telemetryResponse.data, 4),
+        ki: decodeU32LE(kiResponse.data, 0),
+        ku: decodeU32LE(kuResponse.data, 0),
       },
     };
   } finally {

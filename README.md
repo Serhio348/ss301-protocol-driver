@@ -1,12 +1,12 @@
-# SS301 Protocol Driver (Starter)
+# SS301 Protocol Driver (Стартовый каркас)
 
-Initial empty scaffold for:
+Начальный каркас монорепозитория:
 - `apps/web`: React + TypeScript (Vite)
 - `apps/server`: Node.js + TypeScript
 
-No meter protocol/business logic is implemented yet.
+Бизнес-логика протокола счетчика реализована частично (базовая диагностика и чтение).
 
-## Run
+## Запуск
 
 ```bash
 npm install
@@ -16,17 +16,17 @@ npm run dev
 Web: `http://localhost:5173`  
 Server: `http://localhost:3001`
 
-## Server configuration
+## Настройка сервера
 
-Server communication settings are stored in `apps/server/.env`.
+Параметры связи со счетчиком находятся в `apps/server/.env`.
 
-If you run the app on another computer, update:
+Если приложение запускается на другом компьютере, обязательно проверь:
 
-- `METER_COM_PORT` to the local adapter port, for example `COM3`, `COM5`, `COM8`
+- `METER_COM_PORT` — локальный COM-порт адаптера (например: `COM3`, `COM5`, `COM8`)
 
-Quick steps on Windows:
+Быстрая проверка в Windows:
 
-1. Open Device Manager
-2. Expand "Ports (COM & LPT)"
-3. Find your USB-RS485 adapter COM number
-4. Set the same value in `apps/server/.env`
+1. Открой «Диспетчер устройств»
+2. Раскрой «Порты (COM и LPT)»
+3. Найди номер порта USB-RS485 адаптера
+4. Укажи это значение в `apps/server/.env`

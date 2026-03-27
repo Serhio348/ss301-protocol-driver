@@ -8,7 +8,9 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "check:meter": "tsx src/check-meter.ts",
-    "check:meter:read": "tsx src/check-meter-read.ts"
+    "check:meter:read": "tsx src/check-meter-read.ts",
+    "check:meter:instant": "tsx src/check-meter-instant.ts",
+    "check:meter:info": "tsx src/check-meter-info.ts"
   },
   "keywords": [],
   "devDependencies": {

@@ -1,6 +1,10 @@
 import "./config/load-env.js";
 import { createServer } from "node:http";
-import { readMeterBasicSnapshot } from "./meter/client.js";
+import {
+  readMeterBasicSnapshot,
+  readMeterInfoSnapshot,
+  readMeterInstantSnapshot,
+} from "./meter/client.js";
 import { checkMeterPortAndDevice } from "./meter/port-check.js";
 
 const port = Number(process.env.PORT ?? 3001);
@@ -51,6 +55,40 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (url === "/meter/instant" && req.method === "GET") {
+    try {
+      const snapshot = await readMeterInstantSnapshot();
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, snapshot }));
+    } catch (error) {
+      res.writeHead(503, { "content-type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+    return;
+  }
+
+  if (url === "/meter/info" && req.method === "GET") {
+    try {
+      const snapshot = await readMeterInfoSnapshot();
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, snapshot }));
+    } catch (error) {
+      res.writeHead(503, { "content-type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+    return;
+  }
+
   res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
   res.end(
     JSON.stringify({
@@ -61,6 +99,8 @@ const server = createServer(async (req, res) => {
         "/meter/check",
         "/meter/check/last",
         "/meter/read/basic",
+        "/meter/instant",
+        "/meter/info",
       ],
     }),
   );
